@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>造纸工艺智能云台账 V15.3</title>
+<link rel="stylesheet" href="style.css?v=15.3" />
+</head>
+<body>
+<div class="sb-mask" id="sbMask" onclick="togSb(0)"></div>
+<div class="toast hidden" id="toastBox"></div>
+
+<aside class="sb" id="sb">
+  <div class="sbh">
+    <div><h2>造纸工艺台账 <button class="ver-btn" onclick="openVer()">V15.3 ▾</button></h2><p>AI识图 · 记忆本 · 文章抓取 · 双云备份</p></div>
+    <button class="sbc" onclick="togSb(0)">✕</button>
+  </div>
+  <div class="sbctrl"><button class="bnew" onclick="openEd(null)">+ 手动新建工艺单</button><input class="si" id="qSearch" placeholder="搜索品名、客户、定量、化工..." oninput="rSb()" /></div>
+  <div class="sbtools">
+    <button class="sbt pu" onclick="openDf()">🩺 纸病预测</button><button class="sbt te" onclick="openCo()">🔄 改纸分析</button>
+    <button class="sbt" style="border-color:#0369a1;color:#0369a1;background:#eff6ff" onclick="openRole()">👷 岗位分析</button><button class="sbt te" onclick="openWC()">🧪 湿部化工</button>
+    <button class="sbt w" onclick="openTr()">🚫 排产禁忌</button><button class="sbt" onclick="openCalc()">📐 松厚/流量</button>
+    <button class="sbt te sm" onclick="openKB()">📚 造纸学习</button><button class="sbt pu" onclick="openMem()">🧠 记忆本</button>
+    <button class="sbt plg-big" style="grid-column:1/-1" onclick="openPlg()">🧩 插件扩展（导入 / 管理自定义插件）</button>
+  </div>
+  <div class="qfb"><button class="on" onclick="setQf('all',this)">全部</button><button onclick="setQf('prod',this)">🏭含生产</button><button onclick="setQf('hl',this)">🟩重点</button><button onclick="setQf('pm',this)">纯抄纸</button><button onclick="setQf('pl',this)">纯制浆</button></div>
+  <div class="cps" id="catPills"></div><div class="sl" id="sList"></div>
+  <div class="sbf"><button class="bm" onclick="expAll()">导出全库</button><button class="bm" onclick="$('impBak').click()">导入(.txt/.json)</button><button class="bm" style="color:#b91c1c" onclick="clrDb()">清空库</button><input type="file" id="impBak" accept=".json,.txt,application/json,text/plain" class="hidden" onchange="impBakFn(event)" /></div>
+</aside>
+
+<main class="ma">
+  <div class="tb">
+    <div class="tbl"><button class="btn" id="bTogSb" onclick="togSb()">☰ 目录</button><strong id="stTxt">加载中...</strong></div>
+    <div class="tba">
+      <button class="btn ai" onclick="openGai()">🤖 AI识图</button>
+      <button class="btn p" id="bCl" onclick="openCl()">☁️ 云同步</button>
+      <button class="btn a" onclick="openQi()">📥 导入</button>
+      <button class="btn p" onclick="window.print()">🖨️ 打印</button>
+      <button class="btn" onclick="togMore(event)">⚙️ 更多 ▾</button>
+      <div class="more-menu hidden" id="moreMenu">
+        <button onclick="openVer()">📜 版本更新日志 (V15.3)</button>
+        <button onclick="openMem()">🧠 记忆本（笔记/易忘点）</button>
+        <button onclick="openKB()">📚 造纸学习（链接抓取）</button>
+        <button onclick="openWC()">🧪 湿部化工百科</button>
+        <button onclick="openPlg()">🧩 插件扩展管理</button>
+        <button onclick="edCur()">✏️ 编辑制浆标准</button>
+        <button onclick="openPm()">✏️ 编辑抄纸标准</button>
+        <button onclick="openProd(null)">🏭 + 新增生产班次</button>
+        <button onclick="openRole()">👷 AI岗位分析</button>
+        <button id="bOrig" onclick="openOrig()">📷 查看原图对照</button>
+        <button onclick="expOne()">📤 导出当前(.json)</button>
+        <button class="d" onclick="delCur()">🗑️ 删除当前工艺单</button>
+      </div>
+    </div>
+  </div>
+  <div class="vt">
+    <div class="vtg">
+      <button class="vtb on" id="t1" onclick="swV('process')">📋 标准工艺单</button>
+      <button class="vtb" id="t2" onclick="swV('production')">🏭 实际生产</button>
+      <button class="vtb" id="t3" onclick="swV('analysis')">🔍 预测分析</button>
+      <button class="vtb" id="t4" onclick="swV('chat')">💬 AI顾问</button>
+    </div>
+    <div class="fc"><span>字体：</span><button class="fb" onclick="chFs(-1)">A-</button><strong id="fsV" style="min-width:32px;text-align:center">13px</strong><button class="fb" onclick="chFs(1)">A+</button><button class="fb" onclick="setFs(13)">重置</button></div>
+  </div>
+  <div class="ws" id="ws"></div>
+</main>
+
+<div class="mbk hidden" id="verM"><div class="md" style="max-width:700px"><div class="mdh"><h3>📜 版本升级历史与功能说明（当前 V15.3）</h3><button class="mdc" onclick="cls('verM')">✕</button></div><div class="mdb" id="verBody"></div></div></div>
+
+<div class="mbk hidden" id="gaiM"><div class="md" style="max-width:860px">
+  <div class="mdh" style="background:linear-gradient(90deg,#1e3a5f,#0284c7)"><h3>🤖 AI 配置与全能识图中心</h3><button class="mdc" onclick="cls('gaiM')">✕</button></div>
+  <div class="mdb" id="gaiBody">
+    <div class="cbx">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+        <button class="btn p" id="pvBtnGem" onclick="setProvQuick('gemini')">✨ Google Gemini</button>
+        <button class="btn pm" id="pvBtnGpt" onclick="setProvQuick('chatgpt')">🤖 ChatGPT / OpenAI 官方</button>
+        <button class="btn a" id="pvBtnOai" onclick="setProvQuick('openai')">🇨🇳 国内主流接口 (DeepSeek/GLM/千问)</button>
+      </div>
+      <div class="fg">
+        <div class="fgr"><label>当前平台</label><select id="gProv" onchange="togGaiP(true)"><option value="gemini">Google Gemini 官方</option><option value="chatgpt">ChatGPT / OpenAI 官方 (api.openai.com)</option><option value="openai">国内接口 / 兼容中转</option></select></div>
+        <div class="fgr"><label>模型选择（选模型自动填平台与官方地址）</label><div class="fgr"><label>模型选择（选模型自动填平台与官方地址）</label><select id="gModSel" onchange="onModSelChg(this.value)">
+          <optgroup label="--- 🤖 ChatGPT / OpenAI 官方 ---">
+            <option value="gpt-6.1-terra">gpt-6.1-terra (视觉识图·推荐)</option>
+            <option value="gpt-6.2-sol">gpt-6.2-sol (均衡主力)</option>
+            <option value="gpt-6.2-astra">gpt-6.2-astra (旗舰深度)</option>
+            <option value="gpt-6-luna">gpt-6-luna (超低价轻量)</option>
+            <option value="gpt-4o">gpt-4o (兼容旧Key)</option>
+          </optgroup>
+          <optgroup label="--- ✨ Google Gemini 官方 ---">
+            <option value="gemini-3.8-flash">gemini-3.8-flash (推荐·免费可用)</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen (Gemini4·免费备用)</option>
+            <option value="gemini-3-flash-preview">gemini-3-flash-preview (备用)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (轻量备用)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash (稳定经典版)</option>
+          </optgroup>
+          <optgroup label="--- 🇨🇳 DeepSeek 官方 (V4) ---">
+            <option value="deepseek-flash">deepseek-flash (V4.1 Flash·支持识图)</option>
+            <option value="deepseek-v4-pro">deepseek-v4-pro (V4 Pro·深度推理/仅文本)</option>
+          </optgroup>
+          <optgroup label="--- 🇨🇳 智谱 GLM 官方 (GLM-5) ---">
+            <option value="glm-5.4">glm-5.4 (智谱旗舰·支持识图)</option>
+            <option value="glm-5.3-flash">glm-5.3-flash (多模态·高速高性价比)</option>
+            <option value="glm-5v-turbo">glm-5v-turbo (视觉专精)</option>
+            <option value="glm-4.7-flash">glm-4.7-flash (免费轻量)</option>
+            <option value="glm-4v-plus">glm-4v-plus (兼容旧版视觉)</option>
+          </optgroup>
+          <optgroup label="--- 🇨🇳 阿里百炼 / 通义千问 ---">
+            <option value="qwen4-max">qwen4-max (Qwen4旗舰·支持识图)</option>
+            <option value="qwen3.7-plus">qwen3.7-plus (均衡主力·支持识图)</option>
+            <option value="qwen3.8-flash">qwen3.8-flash (极速轻量)</option>
+            <option value="qwen-vl-max">qwen-vl-max (兼容视觉)</option>
+          </optgroup>
+          <optgroup label="--- 🇨🇳 Kimi / 硅基流动 ---">
+            <option value="kimi-k3.1-pro">kimi-k3.1-pro (Kimi旗舰·支持识图)</option>
+            <option value="kimi-k3">kimi-k3 (K3多模态·支持识图)</option>
+            <option value="Qwen/Qwen2.5-VL-72B-Instruct">硅基流动: Qwen2.5-VL-72B</option>
+          </optgroup>
+          <option value="">自定义模型...</option>
+        </select></div>
+        <div class="fgr"><label>当前使用模型 ID</label><input id="gMod" value="gemini-3.8-flash" /></div>
+        <div class="fgr"><label>API Key (仅存本机，不传云端)</label><input type="password" id="gKey" placeholder="AIza... 或 sk-..." /></div>
+        <div class="fgr full hidden" id="gUrlB">
+          <label style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
+            <span>国内/兼容接口 Base URL（点击快捷填入）</span>
+            <span style="display:flex;gap:4px;flex-wrap:wrap">
+              <button type="button" class="btn" style="padding:1px 6px;font-size:11px" onclick="setUrlPreset('https://api.deepseek.com/v1','deepseek-flash')">DeepSeek</button>
+              <button type="button" class="btn" style="padding:1px 6px;font-size:11px" onclick="setUrlPreset('https://open.bigmodel.cn/api/paas/v4','glm-5.4')">智谱GLM</button>
+              <button type="button" class="btn" style="padding:1px 6px;font-size:11px" onclick="setUrlPreset('https://dashscope.aliyuncs.com/compatible-mode/v1','qwen4-max')">阿里百炼</button>
+              <button type="button" class="btn" style="padding:1px 6px;font-size:11px" onclick="setUrlPreset('https://api.moonshot.cn/v1','kimi-k3.1-pro')">Kimi</button>
+              <button type="button" class="btn" style="padding:1px 6px;font-size:11px" onclick="setUrlPreset('https://api.siliconflow.cn/v1','Qwen/Qwen2.5-VL-72B-Instruct')">硅基流动</button>
+            </span>
+          </label>
+          <input id="gUrl" placeholder="https://api.deepseek.com/v1" />
+        </div>
+          <label style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
+            <span>国内/兼容接口 Base URL（点击快捷填入）</span>
+            <span style="display:flex;gap:4px;flex-wrap:wrap">
+              <button type="button" class="btn" style="padding:1px 6px;font-size:11px" onclick="setUrlPreset('https://api.deepseek.com/v1','deepseek-chat')">DeepSeek</button>
+              <button type="button" class="btn" style="padding:1px 6px;font-size:11px" onclick="setUrlPreset('https://open.bigmodel.cn/api/paas/v4','glm-4v-plus')">智谱GLM</button>
+              <button type="button" class="btn" style="padding:1px 6px;font-size:11px" onclick="setUrlPreset('https://dashscope.aliyuncs.com/compatible-mode/v1','qwen-vl-max')">阿里百炼</button>
+              <button type="button" class="btn" style="padding:1px 6px;font-size:11px" onclick="setUrlPreset('https://api.siliconflow.cn/v1','Qwen/Qwen2.5-VL-72B-Instruct')">硅基流动</button>
+              <button type="button" class="btn" style="padding:1px 6px;font-size:11px" onclick="setUrlPreset('https://api.moonshot.cn/v1','moonshot-v1-8k')">Kimi</button>
+            </span>
+          </label>
+          <input id="gUrl" placeholder="https://api.deepseek.com/v1" />
+        </div>
+      </div>
+      <button class="btn p" style="margin-top:6px" onclick="svGai()">💾 保存 API 配置</button>
+    </div>
+    <div class="uz" id="gDropZone" onclick="$('gImgIn').click()">
+      <div><strong>点击选图、拖入图片到这里，或按 Ctrl+V 粘贴截图</strong>（支持多图，自动高清压缩防超时）</div>
+      <input type="file" id="gImgIn" accept="image/*" multiple class="hidden" onchange="addGaiImgs(event)" />
+      <div class="prog-wrap hidden" id="gUpProg"><div class="prog-bar" id="gUpBar"></div><span id="gUpTxt">0%</span></div>
+      <div id="gImgPrev" style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-top:7px"></div>
+    </div>
+    <div class="fg">
+      <div class="fgr"><label>识别模式</label><select id="gMode" onchange="$('gProdTBox').classList.toggle('hidden',this.value!=='prod')"><option value="sop">📋 识别新工艺单（自动归类+预览确认→新增）</option><option value="prod">🏭 识别手写生产记录（多图逐张+预览确认→匹配入库）</option><option value="ask">🩺 拍照诊纸病 / 快速工艺分析（不改库）</option></select></div>
+      <div class="fgr hidden" id="gProdTBox"><label>生产记录归属工艺单</label><select id="gProdTarget"></select></div>
+    </div>
+    <div class="fg">
+      <div class="fgr full"><label>✍️ 补充文字信息（可选，与图片一并提交给 AI）</label><textarea id="gText" rows="3" placeholder="例如：这是 12 月 24 日夜班制浆+纸机记录，纸种 225g 白芯；重点核对耐折与表强..."></textarea></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn a" id="gRunB" onclick="runGai()">⚡ 开始 AI 识图（先预览再入库）</button><button class="btn" onclick="gImgs=[];rGaiImgs();hideGaiErr()">清空图片</button><span id="gSt" style="font-size:12px;color:#0369a1;font-weight:700"></span></div>
+    <div class="prog-wrap hidden" id="gRunProg"><div class="prog-bar run" id="gRunBar"></div><span id="gRunTxt">准备中...</span></div>
+    <div class="ai-log hidden" id="gLogBox"></div>
+    <div id="gErrBox" class="hidden"></div>
+    <div id="gPreviewBox" class="hidden"></div>
+  </div>
+</div></div>
+
+<div class="mbk hidden" id="roleM"><div class="md" style="max-width:860px">
+  <div class="mdh" style="background:#0369a1"><h3>👷 AI 岗位职责与注意方向分析</h3><button class="mdc" onclick="cls('roleM')">✕</button></div>
+  <div class="mdb">
+    <div class="fg" style="background:#eff6ff;padding:8px;border-radius:6px;border:1px solid #bfdbfe"><div class="fgr"><label>基准工艺单</label><select id="roleSheetSel" onchange="rRolePreview()"></select></div><div class="fgr"><label>生成方式</label><div style="display:flex;gap:6px;padding-top:2px;flex-wrap:wrap"><button class="btn ai" id="roleAiBtn" onclick="runRoleAi()">🤖 AI 深度分析</button><button class="btn p" onclick="runRoleLocal()">⚡ 本地快生成</button></div></div></div>
+    <div class="ai-log hidden" id="roleLogBox"></div>
+    <div id="roleOut"></div>
+  </div>
+  <div class="mdf"><button class="btn pm" onclick="saveRoleToSheet()">✅ 写入工艺单分析(带时间)</button><button class="btn" onclick="cls('roleM')">关闭</button></div>
+</div></div>
+
+<div class="mbk hidden" id="dfM"><div class="md">
+  <div class="mdh" style="background:var(--pu)"><h3>🩺 纸病预测与诊断改进方案库</h3><button class="mdc" onclick="cls('dfM')">✕</button></div>
+  <div class="mdb">
+    <div id="dfLiveBox" class="ac risk hidden"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="dfQ" class="si" style="flex:1;min-width:160px" placeholder="搜纸病（掉粉、起泡、分层、压花、耐折、翘曲...）" oninput="rDf()" /><button class="btn pu" onclick="$('addDf').classList.toggle('hidden')">+ 新增经验</button></div>
+    <div id="addDf" class="cbx hidden"><div class="fg"><div class="fgr"><label>纸病名称</label><input id="ndN" /></div><div class="fgr"><label>高发纸种</label><input id="ndG" /></div><div class="fgr full"><label>成因</label><input id="ndC" /></div><div class="fgr full"><label>改进方案</label><textarea id="ndF" rows="2"></textarea></div></div><button class="btn pu" style="margin-top:6px" onclick="svDf()">保存案例</button></div>
+    <div id="dfPills" style="display:flex;flex-wrap:wrap;gap:5px"></div><div id="dfCards"></div>
+  </div>
+</div></div>
+
+<div class="mbk hidden" id="coM"><div class="md" style="max-width:900px">
+  <div class="mdh" style="background:var(--pm)"><h3>🔄 双工艺单改纸设备与注意事项分析</h3><button class="mdc" onclick="cls('coM')">✕</button></div>
+  <div class="mdb">
+    <div class="fg" style="background:#f0fdfa;padding:9px;border-radius:6px;border:1px solid #99f6e4"><div class="fgr"><label>当前在机 (A)</label><select id="coA"></select></div><div class="fgr"><label>即将改纸 (B)</label><select id="coB"></select></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pm" onclick="runCo()">⚡ 生成 A→B 改纸方案</button><button class="btn p" onclick="prtCo()">🖨️ 打印改纸单</button></div>
+    <div id="coOut"></div>
+  </div>
+</div></div>
+
+<div class="mbk hidden" id="clM"><div class="md" style="max-width:720px">
+  <div class="mdh" style="background:#0369a1"><h3>☁️ 统一云同步中心（Supabase + GitHub Gist + 备份回退）</h3><button class="mdc" onclick="cls('clM')">✕</button></div>
+  <div class="mdb">
+    <div id="clSt" class="mb ok">未配置</div>
+    <div class="cbx" style="border-color:#10b981;background:#ecfdf5">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+        <strong style="color:#065f46">⚡ 方案一：Supabase 云同步（国内直连 · 自动同步 · 云端上版备份）</strong>
+        <span id="sbStBadge" class="rt">未配置</span>
+      </div>
+      <div class="fg">
+        <div class="fgr full"><label>Supabase Project URL</label><input id="sbUrl" placeholder="https://xxxxxxxx.supabase.co" /></div>
+        <div class="fgr full"><label>anon public key (仅存本机)</label><input type="password" id="sbKey" placeholder="eyJ..." /></div>
+        <div class="fgr"><label>表名 (默认 kv)</label><input id="sbTbl" value="kv" /></div>
+        <div class="fgr"><label>文档 ID (默认 default)</label><input id="sbDoc" value="default" /></div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin:7px 0;font-size:12.5px">
+        <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="sbAu" /> 自动同步（打开拉取，改动后自动上传）</label>
+        <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="sbPlg" /> 拉取时同步插件列表</label>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap">
+        <button class="btn" onclick="sbTest()">🔍 测试连接</button>
+        <button class="btn pm" onclick="sbPull(0)">⬇️ 拉取到本机</button>
+        <button class="btn pr" onclick="sbPush(0)">⬆️ 上传到云端</button>
+        <button class="btn" onclick="sbRestorePrev()">⏪ 从云端上一版本恢复</button>
+        <button class="btn p" onclick="svSb()">💾 保存 Supabase</button>
+      </div>
+    </div>
+
+    <div class="cbx">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+        <strong style="color:var(--p)">🐙 方案二：GitHub 私有 Gist / 自定义 REST 接口</strong>
+        <span id="clGistBadge" class="rt">备用</span>
+      </div>
+      <div class="fgr"><label>模式</label><select id="clMd" onchange="togCl()"><option value="gist">GitHub 私有 Gist</option><option value="custom">自定义 REST JSON 接口</option></select></div>
+      <div id="clGB" class="fg" style="margin-top:6px"><div class="fgr full"><label>GitHub Token（只勾 gist）</label><input type="password" id="clTk" placeholder="ghp_..." /></div><div class="fgr full"><label>Gist ID（首次留空点“一键新建”）</label><input id="clId" /></div></div>
+      <div id="clCB" class="fg hidden" style="margin-top:6px"><div class="fgr full"><label>接口地址</label><input id="clUr" /></div><div class="fgr full"><label>密钥</label><input type="password" id="clKy" /></div></div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;margin:7px 0"><input type="checkbox" id="clAu" /> 自动同步（打开拉取，改动后自动上传）</label>
+      <div style="display:flex;gap:7px;flex-wrap:wrap">
+        <button class="btn a" id="bCG" onclick="mkGist()">✨ 一键新建Gist库</button>
+        <button class="btn pm" onclick="pullCl(0)">⬇️ 拉取Gist</button>
+        <button class="btn pr" onclick="pushCl(0)">⬆️ 上传Gist</button>
+        <button class="btn p" onclick="svCl()">💾 保存 Gist</button>
+      </div>
+    </div>
+
+    <div class="cbx" style="border-color:#d97706;background:#fffbeb">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+        <strong style="color:#92400e">🗂️ 同步备份历史与回退（每次拉取/上传自动存快照，可回退上一版本）</strong>
+        <button class="btn pr" style="padding:3px 9px;font-size:11.5px" onclick="mkManualBackup()">💾 立即手动备份</button>
+      </div>
+      <div id="clBakList" style="display:flex;flex-direction:column;gap:5px"></div>
+    </div>
+  </div>
+  <div class="mdf"><button class="btn" onclick="cls('clM')">关闭</button></div>
+</div></div>
+
+<div class="mbk hidden" id="plgM"><div class="md" style="max-width:640px">
+  <div class="mdh" style="background:#0369a1"><h3>🧩 插件扩展（支持拖放文件安装，自动云同步）</h3><button class="mdc" onclick="cls('plgM')">✕</button></div>
+  <div class="mdb">
+    <div class="fpb" id="plgDropZone"><button class="btn a" onclick="$('plgF').click()">📂 导入或拖入插件(.txt/.json)</button><input type="file" id="plgF" accept=".txt,.json" class="hidden" onchange="rdPlgF(event)" /><button class="btn pm" onclick="addPlgTxt()">粘贴安装</button></div>
+    <textarea id="plgTxt" rows="4" class="si" placeholder="粘贴插件 JSON..."></textarea><div id="plgList"></div>
+  </div>
+</div></div>
+
+<div class="mbk hidden" id="qiM"><div class="md" style="max-width:660px">
+  <div class="mdh" style="background:var(--a)"><h3>📥 智能导入（工艺单 / 生产记录 / 预测分析 / 记忆本 / 文章知识）</h3><button class="mdc" onclick="cls('qiM')">✕</button></div>
+  <div class="mdb">
+    <div class="fpb" id="qiFileDrop"><button class="btn a" onclick="$('qiF').click()">📂 选/拖入 .txt/.json 文件</button><span id="qiSt" style="font-size:12px;color:#0e7490">自动识别工艺单、生产班次、预测分析、记忆本或知识 JSON</span><input type="file" id="qiF" accept=".txt,.json,text/plain,application/json" class="hidden" onchange="rdQiF(event)" /></div>
+    <div class="uz" id="qiImgDrop" onclick="$('qiI').click()"><div><strong>可选：点击/拖入/粘贴原图截图</strong></div><input type="file" id="qiI" accept="image/*" class="hidden" onchange="rdImg(event,'q')" /><div class="prog-wrap hidden" id="qiUpProg"><div class="prog-bar" id="qiUpBar"></div><span id="qiUpTxt">0%</span></div><img id="qiP" class="hidden" /></div>
+    <div class="fgr full"><label>JSON 内容（支持数组或单条对象）：</label><textarea id="qiT" rows="7" placeholder="粘贴工艺单、生产记录、预测分析或记忆本 JSON..."></textarea></div>
+  </div>
+  <div class="mdf"><button class="btn" onclick="cls('qiM')">取消</button><button class="btn a" onclick="doQi()">校验并添加</button></div>
+</div></div>
+
+<div class="mbk hidden" id="edM"><div class="md">
+  <div class="mdh"><h3 id="edT">编辑制浆工艺</h3><button class="mdc" onclick="cls('edM')">✕</button></div>
+  <div class="mdb">
+    <div class="uz" id="edImgDrop" onclick="$('edI').click()"><div><strong>可选：点击/拖入/Ctrl+V粘贴原图</strong></div><input type="file" id="edI" accept="image/*" class="hidden" onchange="rdImg(event,'p')" /><img id="edP" class="hidden" /></div>
+    <div class="fg">
+      <div class="fgr"><label>归类</label><input id="fCat" list="cPr" /><datalist id="cPr"><option value="白芯烟包"></option><option value="康美包"></option><option value="利乐包"></option><option value="液包原纸"></option><option value="本色纸杯"></option><option value="纸杯原纸"></option><option value="重包白卡"></option><option value="社会白卡"></option><option value="灰底白板"></option><option value="牛皮卡纸"></option><option value="淋膜原纸"></option><option value="文化用纸"></option><option value="试机打样"></option><option value="质量整改"></option></datalist></div>
+      <div class="fgr"><label>标题</label><input id="fTit" /></div><div class="fgr"><label>副标题</label><input id="fSub" /></div>
+      <div class="fgr"><label>日期</label><input id="fDt" /></div><div class="fgr"><label>适用定量</label><input id="fSp" /></div><div class="fgr"><label>标签</label><input id="fCg" /></div>
+      <div class="fgr full"><label>一、原料及磨浆（浆线|原料|游离度|备注|高亮1或0）</label><textarea id="fLn" rows="5"></textarea></div>
+      <div class="fgr full"><label>二、配比（浆层|规格|配比公式|折算）</label><textarea id="fRt" rows="3"></textarea></div>
+      <div class="fgr full"><label>三、注意事项（每行一条）</label><textarea id="fNt" rows="3"></textarea></div>
+      <div class="fgr full"><label>四、转产红线（每行一条）</label><textarea id="fTa" rows="2"></textarea></div>
+    </div>
+  </div>
+  <div class="mdf"><button class="btn" onclick="cls('edM')">取消</button><button class="btn p" onclick="svEd()">保存并更新预测</button></div>
+</div></div>
+
+<div class="mbk hidden" id="pmM"><div class="md">
+  <div class="mdh" style="background:var(--pm)"><h3>编辑抄纸标准</h3><button class="mdc" onclick="cls('pmM')">✕</button></div>
+  <div class="mdb">
+    <div class="fg"><div class="fgr"><label>标题</label><input id="pmT" /></div><div class="fgr"><label>网速</label><input id="pmS" /></div></div>
+    <div class="fgr full"><label>客户/物理指标（客户|工艺|指标|红线）</label><textarea id="pmC" rows="4"></textarea></div>
+    <div class="fgr full"><label>各层定量喷淋（规格|面|衬|芯|底|喷淋）</label><textarea id="pmL" rows="2"></textarea></div>
+    <div class="fgr full"><label>湿部化工（助剂|用量|要点）</label><textarea id="pmW" rows="3"></textarea></div>
+    <div class="fgr full"><label>网部与涂布（项目|参数）</label><textarea id="pmG" rows="2"></textarea></div>
+    <div class="fgr full"><label>抄纸注意事项（每行一条）</label><textarea id="pmP" rows="3"></textarea></div>
+  </div>
+  <div class="mdf"><button class="btn d" onclick="clrPm()">移除抄纸</button><button class="btn" onclick="cls('pmM')">取消</button><button class="btn pm" onclick="svPm()">保存</button></div>
+</div></div>
+
+<div class="mbk hidden" id="prM"><div class="md">
+  <div class="mdh" style="background:var(--pr)"><h3 id="prT">+ 新增实际生产班次</h3><button class="mdc" onclick="cls('prM')">✕</button></div>
+  <div class="mdb">
+    <div id="prChk" class="mb ok hidden"></div>
+    <div class="fg3">
+      <div class="fgr"><label>日期</label><input id="npD" oninput="pvPr()" /></div><div class="fgr"><label>班组</label><input id="npS" /></div><div class="fgr"><label>纸种</label><input id="npG" oninput="pvPr()" /></div>
+      <div class="fgr"><label>网速</label><input id="npSp" /></div><div class="fgr"><label>定量</label><input id="npBw" /></div><div class="fgr"><label>厚度</label><input id="npTh" /></div>
+      <div class="fgr"><label>水分</label><input id="npMo" /></div><div class="fgr"><label>涂布</label><input id="npCo" /></div><div class="fgr"><label>压光</label><input id="npCa" /></div>
+    </div>
+    <div class="fg">
+      <div class="fgr"><label>压榨线压</label><input id="npPs" /></div><div class="fgr"><label>助剂稀释</label><input id="npAd" /></div>
+      <div class="fgr full"><label>烘缸温压</label><input id="npDr" /></div>
+      <div class="fgr"><label>耐折 CD/MD</label><input id="npFd" /></div><div class="fgr"><label>结合力</label><input id="npBd" /></div>
+      <div class="fgr"><label>挺度 CD/MD</label><input id="npSf" /></div><div class="fgr"><label>表强 正/反</label><input id="npPk" /></div>
+      <div class="fgr full"><label>时间轴/结论</label><textarea id="npNt" rows="2"></textarea></div>
+    </div>
+  </div>
+  <div class="mdf"><button class="btn" onclick="cls('prM')">取消</button><button class="btn pr" onclick="svPr()">校验并保存</button></div>
+</div></div>
+
+<div class="mbk hidden" id="trM"><div class="md" style="max-width:760px"><div class="mdh" style="background:var(--rk)"><h3>🚫 跨品种排产红线</h3><button class="mdc" onclick="cls('trM')">✕</button></div><div class="mdb"><div class="fg"><div class="fgr"><label>上一品种</label><select id="trF" onchange="rTr()"><option value="">全部</option><option value="重包">重包</option><option value="康美">康美</option><option value="低耐折">低耐折</option><option value="本色">本色</option><option value="常规">常规</option></select></div><div class="fgr"><label>下一品种</label><select id="trT" onchange="rTr()"><option value="">全部</option><option value="液包">液包</option><option value="烟包">烟包</option><option value="咖啡">咖啡</option><option value="高耐折">高耐折</option><option value="白卡">白卡</option><option value="紫丹">紫丹</option></select></div></div><div class="tw"><table class="prt"><thead><tr><th>上一品种</th><th>下一品种</th><th>提前窗口</th><th>强制红线</th></tr></thead><tbody id="trB"></tbody></table></div></div></div></div>
+
+<div class="mbk hidden" id="caM"><div class="md" style="max-width:680px"><div class="mdh" style="background:var(--a)"><h3>📐 松厚度 / 流量计算与边渗速查</h3><button class="mdc" onclick="cls('caM')">✕</button></div><div class="mdb"><div class="cbx"><strong>1. 松厚度 / 紧度</strong><div class="fg" style="margin-top:6px"><div class="fgr"><label>厚度(μm)</label><input type="number" id="cTh" oninput="cBk()" /></div><div class="fgr"><label>定量(g/m²)</label><input type="number" id="cBw" oninput="cBk()" /></div></div><div class="crs" id="cBR">松厚度 = 厚度 ÷ 定量</div></div><div class="cbx"><strong>2. 助剂流量（L/H = 绝干 t/h × kg/t）</strong><div class="fg" style="margin-top:6px"><div class="fgr"><label>绝干(t/h)</label><input type="number" id="cDt" oninput="cFl()" /></div><div class="fgr"><label>用量(kg/t)</label><input type="number" id="cKg" oninput="cFl()" /></div></div><div class="crs" id="cFR">参考流量：— L/H</div></div><div class="tw"><table><thead><tr><th>项目</th><th>液包</th><th>咖啡杯</th><th>本色纸杯</th></tr></thead><tbody><tr><td class="cc">乳酸边渗</td><td class="cc">≤0.5</td><td class="cc">&lt;0.5</td><td class="cc">—</td></tr><tr><td class="cc">双氧水边渗</td><td class="cc">≤0.6</td><td class="cc">&lt;0.5</td><td class="cc">≤0.7</td></tr><tr><td class="cc">蒸馏水边渗</td><td class="cc">不做</td><td class="cc">&lt;1.0</td><td class="cc">≤1.4(紫丹不查)</td></tr></tbody></table></div></div></div></div>
+
+<div class="mbk hidden" id="orM"><div class="md" style="max-width:880px"><div class="mdh"><h3>原图对照</h3><button class="mdc" onclick="cls('orM')">✕</button></div><div class="mdb" style="text-align:center"><img id="orF" style="max-width:100%" /></div></div></div>
+
+<script src="app.js?v=15.3"></script>
+<script src="kb_mem.js?v=15.3"></script>
+<script src="ai_ext.js?v=15.3"></script>
+</body>
+</html>
